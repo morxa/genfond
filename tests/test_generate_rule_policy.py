@@ -46,3 +46,24 @@ def test_generate_exact_policy_keeps_the_outcomes_of_an_action_together():
         PolicyRule(conds, [[("n_f", Effect.INCREASE)], [("n_g", Effect.INCREASE)]]),
         PolicyRule(conds, [[("n_f", Effect.INCREASE)]]),
     }
+
+
+def test_generate_constrained_policy_merges_all_changes_of_a_feature():
+    # The good outcomes of action a increase n_f, decrease n_f and leave n_f as it is.
+    solution = {
+        "selected": {"n_f"},
+        "cost": (1,),
+        "good_action": {(0, 0, "a")},
+        "bool_eval": {(0, 0, "n_f", 1)},
+        "good_trans_delta": {
+            (0, 0, "a", 1, "n_f", 1),
+            (0, 0, "a", 2, "n_f", -1),
+            (0, 0, "a", 3, "n_f", 0),
+        },
+    }
+    policy = generate_rule_policy(solution, PolicyType.CONSTRAINED)
+    assert policy.rules == {PolicyRule({"n_f": Cond.POSITIVE}, [[("n_f", Effect.ANY)]])}
+    policy = generate_rule_policy(solution, PolicyType.EXACT)
+    assert policy.rules == {
+        PolicyRule({"n_f": Cond.POSITIVE}, [[("n_f", Effect.INCREASE)], [("n_f", Effect.DECREASE)], []])
+    }
