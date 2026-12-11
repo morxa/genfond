@@ -67,12 +67,13 @@ class PolicyRule:
             s_conds.append(cond_to_str(feature, val))
         s_effs = []
         for eff in self.effs:
-            s_eff = [eff_to_str(feature, val) for feature, val in eff]
+            # Sort the literals: a set has no fixed order, and equal rules must print the same.
+            s_eff = [eff_to_str(feature, val) for feature, val in sorted(eff, key=lambda e: (e[0], e[1].value))]
             s_effs.append(" ∧ ".join(s_eff))
         return f'{{ {" ∧ ".join(sorted(s_conds))} }}  ⇒  {{ {" ; ".join(sorted(s_effs))} }}'
 
     def __hash__(self) -> int:
-        return hash(repr(self))
+        return hash((frozenset(self.conds.items()), frozenset(self.effs)))
 
 
 class StateConstraint:
@@ -90,7 +91,7 @@ class StateConstraint:
         return f'{{ {" ∧ ".join(sorted(s_conds))} }}'
 
     def __hash__(self) -> int:
-        return hash(repr(self))
+        return hash(frozenset(self.conds.items()))
 
 
 class Policy:
