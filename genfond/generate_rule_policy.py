@@ -99,7 +99,12 @@ def generate_rule_policy(solution: dict[str, Any], policy_type: PolicyType = Pol
         rule = selected_action_to_rule(instance, state, action, solution["bool_eval"], solution["good_trans_delta"])
         if rule:
             log.debug(f"Adding rule {rule}")
-            rules.add(rule)
+            if policy_type == PolicyType.CONSTRAINED:
+                # A constrained policy follows an action if one of its outcomes matches one effect of a rule.
+                # The good outcomes of one action therefore do not belong together: each is a rule of its own.
+                rules |= {PolicyRule(rule.conds, [eff]) for eff in rule.effs}
+            else:
+                rules.add(rule)
     for instance, state, action in solution.get("bad_action", []):
         constraint = selected_action_to_rule(
             instance, state, action, solution["bool_eval"], solution["bad_trans_delta"]
